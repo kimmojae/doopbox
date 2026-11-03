@@ -10,7 +10,10 @@ extension AppDelegate {
 
 /// The Settings window (⌘,): where backups go, and both kinds of updates. Buttons call the app's own actions.
 final class SettingsController: NSObject {
+  private weak var app: AppDelegate?
   private let window: NSWindow
+  private var updateButton: NSButton!
+  private var backUpButton: NSButton!
   private let thisMacRadio: NSButton
   private let folderRadio: NSButton
   private let locationLabel: NSTextField
@@ -47,6 +50,8 @@ final class SettingsController: NSObject {
     folderRadio = NSButton(radioButtonWithTitle: "A folder — iCloud Drive, a NAS…", target: app,
                            action: #selector(AppDelegate.chooseBackupFolder))
     locationLabel = caption("")
+    let backUpButton = button("Back Up Now", #selector(AppDelegate.backUpNow))
+    let updateButton = button("Check for Doop Updates…", #selector(AppDelegate.checkForUpdates))
 
     let content: [NSView] = [
       heading("Backups"),
@@ -54,12 +59,12 @@ final class SettingsController: NSObject {
       thisMacRadio,
       folderRadio,
       locationLabel,
-      row([button("Back Up Now", #selector(AppDelegate.backUpNow)),
+      row([backUpButton,
            button("Show in Finder", #selector(AppDelegate.openBackups))]),
       divider(),
       heading("Updates"),
       versionLabel,
-      row([button("Check for Doop Updates…", #selector(AppDelegate.checkForUpdates))]),
+      row([updateButton]),
       NSTextField(labelWithString: "DoopBox " + Config.appVersion),
       row([button("Check for DoopBox Updates…", #selector(AppDelegate.checkForDoopBoxUpdates))]),
       autoCheckBox,
@@ -82,6 +87,9 @@ final class SettingsController: NSObject {
     window.contentView = stack
     window.setContentSize(stack.fittingSize)
     window.center()
+    self.app = app
+    self.updateButton = updateButton
+    self.backUpButton = backUpButton
     super.init()
 
     autoCheckBox.target = self
@@ -101,6 +109,12 @@ final class SettingsController: NSObject {
     locationLabel.stringValue = (BackupLocation.current.path as NSString).abbreviatingWithTildeInPath
     versionLabel.stringValue = "Doop " + (Config.read(".version") ?? "—")
     autoCheckBox.state = SelfUpdate.autoCheckEnabled ? .on : .off
+    // While a check or a job runs, the buttons that would start another one are off.
+    let checking = app?.checkingForUpdates ?? false
+    let busy = checking || (app?.jobRunning ?? false)
+    updateButton.title = checking ? "Checking…" : "Check for Doop Updates…"
+    updateButton.isEnabled = !busy
+    backUpButton.isEnabled = !busy
   }
 
   @objc private func toggleAutoCheck() {

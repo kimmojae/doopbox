@@ -10,6 +10,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var loading: LoadingView?
   var onboarding: OnboardingView?
   var settings: SettingsController?
+  /// An update or backup-now is running (see `runWithOverlay`).
+  var jobRunning = false { didSet { settings?.refresh() } }
+  /// A Doop update check is in flight (see `checkForUpdates`).
+  var checkingForUpdates = false { didSet { settings?.refresh() } }
   private var navObservers: [NSKeyValueObservation] = []
   private var backButton: NSButton!
   private var forwardButton: NSButton!
@@ -109,7 +113,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   /// Covers the window with a loading screen while a doopbox.sh command takes the server down (update, backup),
   /// then reloads the page, which removes the cover.
+  /// One job at a time: two would race on the same checkout, and only the newer overlay would ever be dismissed.
   func runWithOverlay(_ statusText: String, _ command: String, failure: (title: String, detail: String)) {
+    guard !jobRunning else { return }
+    jobRunning = true
     let overlay = cover(with: LoadingView())
     overlay.status(statusText)
     overlay.start()
@@ -118,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     DispatchQueue.global().async {
       let ok = Script.run(command) == 0
       DispatchQueue.main.async {
+        self.jobRunning = false
         overlay.stopWatchingProgress()
         if !ok {
           overlay.fail(failure.title)

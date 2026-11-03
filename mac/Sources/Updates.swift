@@ -3,10 +3,14 @@ import AppKit
 // MARK: Doop updates — doopbox.sh moves to the newest release tag, with a backup first and a rollback on failure.
 
 extension AppDelegate {
+  /// Ignored while a check or a job is already running, so a second click can't start a second update.
   @objc func checkForUpdates() {
+    guard !checkingForUpdates, !jobRunning else { return }
+    checkingForUpdates = true
     DispatchQueue.global().async {
       let (status, latest) = Script.capture("check")
       DispatchQueue.main.async {
+        self.checkingForUpdates = false
         switch status {
         case Script.updateAvailable:
           let choice = alert("Doop \(latest) is available",
