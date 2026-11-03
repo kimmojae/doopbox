@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   /// A Doop update check is in flight (see `checkForUpdates`).
   var checkingForUpdates = false { didSet { settings?.refresh() } }
   private var navObservers: [NSKeyValueObservation] = []
+  private let localClaudeBridge = LocalClaudeBridge()
   private var backButton: NSButton!
   private var forwardButton: NSButton!
 
@@ -34,7 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private func buildWindow() {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
+    // Doop's desktop-shell markers and the Claude Plan bridge (LocalClaude.swift)
+    config.userContentController.addUserScript(WKUserScript(
+      source: LocalClaude.bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    config.userContentController.addScriptMessageHandler(localClaudeBridge, contentWorld: .page, name: "doopbox")
     web = WKWebView(frame: .zero, configuration: config)
+    localClaudeBridge.web = web
     web.navigationDelegate = self
     web.uiDelegate = self
     web.allowsBackForwardNavigationGestures = true
@@ -159,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   // Stop the server on quit, then take the day's backup (the folder is only safe to copy once the server is down).
   // Detached so the app exits at once; the script gives PGlite a moment to flush.
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    LocalClaude.stop()  // a Claude Plan task runs only while DoopBox is open
     Script.runDetached(["stop", "backup"])
     return .terminateNow
   }
