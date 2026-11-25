@@ -35,6 +35,8 @@ enum LocalClaude {
         },
       },
       opener: { openUrl: (url) => invoke('open_url', { url }) },
+      // The page takes ⌘W for its canvas tabs; off a canvas it closes the window through this.
+      window: { getCurrentWindow: () => ({ close: () => invoke('close_window') }) },
     };
   })();
   """
@@ -541,6 +543,9 @@ final class LocalClaudeBridge: NSObject, WKScriptMessageHandlerWithReply {
             throw LocalClaude.Failure("Only web links open in the browser")
           }
           DispatchQueue.main.async { NSWorkspace.shared.open(url) }
+        case "close_window":
+          // Same as the red button: hides the window (AppDelegate.windowShouldClose).
+          DispatchQueue.main.async { self.web?.window?.performClose(nil) }
         default: throw LocalClaude.Failure("Unknown command: \(command)")
         }
         return NSNull()
