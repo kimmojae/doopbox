@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var loading: LoadingView?
   var onboarding: OnboardingView?
   var settings: SettingsController?
+  /// The menu bar icon, while Settings has it on (see Presence.swift).
+  var statusItem: NSStatusItem?
   /// An update or backup-now is running (see `runWithOverlay`).
   var jobRunning = false { didSet { settings?.refresh() } }
   /// A Doop update check is in flight (see `checkForUpdates`).
@@ -21,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     buildMenu()
+    applyPresence()
     buildWindow()
     let overlay = cover(with: LoadingView())
     overlay.start()
@@ -151,7 +154,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   // MARK: Window and app lifecycle
 
-  // Closing the window (red button, ⌘W) only hides it — the server stops only on ⌘Q. Clicking the Dock icon shows it again.
+  // Closing the window (red button, ⌘W) only hides it — the server stops only on ⌘Q. Clicking the Dock icon, or
+  // opening DoopBox again from Spotlight or Finder, shows it again.
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     sender.orderOut(nil)
     return false
