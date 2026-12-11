@@ -36,9 +36,7 @@ extension AppDelegate {
 
   private func makeStatusItem() -> NSStatusItem {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    let image = NSImage(systemSymbolName: "shippingbox", accessibilityDescription: "DoopBox")!
-    image.isTemplate = true
-    item.button?.image = image
+    item.button?.image = Self.menuBarGlyph()
     let menu = NSMenu()
     func it(_ title: String, _ action: Selector, _ key: String = "") -> NSMenuItem {
       let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
@@ -51,6 +49,35 @@ extension AppDelegate {
     menu.addItem(NSMenuItem(title: "Quit DoopBox", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     item.menu = menu
     return item
+  }
+
+  /// The app icon's cube and dot (icon-default.svg, without the tile) as a template image, so the menu bar tints it.
+  private static func menuBarGlyph() -> NSImage {
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+      guard let cg = NSGraphicsContext.current?.cgContext else { return false }
+      // Work in the SVG's 1024 space, framed on the glyph (x 224–800, y 267–757).
+      cg.scaleBy(x: 18 / 600, y: 18 / 600)
+      cg.translateBy(x: -212, y: -212)
+      cg.setLineJoin(.round)
+      let hex = [(586, 282), (785, 397), (785, 627), (586, 742), (387, 627), (387, 397)]
+      cg.addLines(between: hex.map { CGPoint(x: $0.0, y: $0.1) })
+      cg.closePath()
+      cg.setLineWidth(30)
+      cg.drawPath(using: .fillStroke)
+      cg.fillEllipse(in: CGRect(x: 286 - 62, y: 695 - 62, width: 124, height: 124))
+      // The cube's edges, cut out of the hexagon; thicker than the SVG's 30 so they survive at 18pt.
+      cg.setBlendMode(.clear)
+      cg.setLineWidth(40)
+      for end in [CGPoint(x: 352, y: 377), CGPoint(x: 820, y: 377), CGPoint(x: 586, y: 782)] {
+        cg.move(to: CGPoint(x: 586, y: 512))
+        cg.addLine(to: end)
+      }
+      cg.strokePath()
+      return true
+    }
+    image.isTemplate = true
+    image.accessibilityDescription = "DoopBox"
+    return image
   }
 
   @objc func showMainWindow() {
