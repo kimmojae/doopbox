@@ -26,7 +26,7 @@ extension AppDelegate: NSMenuItemValidation {
       .separator(),
       it("Settings…", #selector(showSettings), ",", ours: true),
       .separator(),
-      it("Hide DoopBox", #selector(NSApplication.hide(_:)), "h"),
+      it("Hide DoopBox", #selector(hideDoopBox), "h", ours: true),
       .separator(),
       it("Quit DoopBox", #selector(NSApplication.terminate(_:)), "q"),
     ])

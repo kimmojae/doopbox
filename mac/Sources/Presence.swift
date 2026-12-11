@@ -80,6 +80,15 @@ extension AppDelegate {
     return image
   }
 
+  /// ⌘H. Off the Dock (an accessory app) macOS ignores NSApp.hide, so put the windows away ourselves; opening
+  /// DoopBox again or "Open DoopBox" in the menu bar brings the main window back.
+  @objc func hideDoopBox(_ sender: Any?) {
+    guard NSApp.activationPolicy() == .accessory else { return NSApp.hide(sender) }
+    // Titled only: the status item lives in a borderless window of ours too.
+    NSApp.windows.filter { $0.isVisible && $0.styleMask.contains(.titled) }.forEach { $0.orderOut(nil) }
+    NSApp.deactivate()
+  }
+
   @objc func showMainWindow() {
     window.makeKeyAndOrderFront(nil)
     NSApp.activate()
